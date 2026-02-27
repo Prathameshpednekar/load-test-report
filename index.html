@@ -4,903 +4,662 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XML Bidder Load Testing Report - OwnAdx</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            navy: '#1e3a5f',
-            teal: '#0d9488',
-            danger: '#dc2626',
-            warn: '#ea580c',
-            amber: '#d97706',
-            success: '#16a34a',
-          }
-        }
-      }
-    }
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; background: #fafafa; color: #1a1a1a; }
-    .card { background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; }
-    .card-header { padding: 1.25rem 1.5rem 0.75rem; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f9fafb; color: #1a1a1a; line-height: 1.6; }
+
+    /* Colors */
+    :root {
+      --navy: #1e3a5f; --teal: #0d9488; --red: #dc2626; --orange: #ea580c;
+      --green: #16a34a; --amber: #d97706; --gray-50: #f9fafb; --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb; --gray-300: #d1d5db; --gray-400: #9ca3af; --gray-500: #6b7280;
+      --gray-900: #111827;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* Header */
+    .header { background: var(--navy); color: white; padding: 2.5rem 0; }
+    .header .badge { display: inline-block; background: rgba(255,255,255,0.2); color: white; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .header h1 { font-size: 1.875rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 0.5rem; }
+    .header .subtitle { color: rgba(255,255,255,0.7); font-size: 1.1rem; margin-top: 0.25rem; }
+    .header .meta { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; font-size: 0.875rem; color: rgba(255,255,255,0.5); }
+
+    /* Sections */
+    .main { padding: 2.5rem 0; }
+    .section { margin-bottom: 2.5rem; }
+    .section-title { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+    .section-num { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--navy); color: white; font-size: 0.875rem; font-weight: 700; flex-shrink: 0; }
+    .section-title h2 { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); }
+    .desc { color: var(--gray-500); margin-bottom: 1.5rem; }
+
+    .separator { border: none; border-top: 1px solid var(--gray-200); margin: 2.5rem 0; }
+
+    /* Cards */
+    .card { background: white; border: 1px solid var(--gray-200); border-radius: 0.75rem; overflow: hidden; }
+    .card-header { padding: 1.25rem 1.5rem 0.5rem; }
+    .card-header h3 { font-size: 1rem; font-weight: 600; color: var(--gray-900); }
+    .card-header p { font-size: 0.875rem; color: var(--gray-500); margin-top: 0.25rem; }
     .card-content { padding: 0 1.5rem 1.5rem; }
-    .badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+    .card-body { padding: 1.5rem; }
+
+    /* Stat Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card { border-width: 2px; }
+    .stat-card .stat-title { font-size: 0.875rem; font-weight: 500; color: var(--gray-500); }
+    .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 0.25rem; }
+    .stat-card .stat-sub { font-size: 0.75rem; color: var(--gray-500); margin-top: 0.25rem; }
+    .stat-success { border-color: var(--green); background: #f0fdf4; }
+    .stat-success .stat-value { color: var(--green); }
+    .stat-warning { border-color: var(--orange); background: #fff7ed; }
+    .stat-warning .stat-value { color: var(--orange); }
+    .stat-error { border-color: var(--red); background: #fef2f2; }
+    .stat-error .stat-value { color: var(--red); }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    /* Server Cards */
+    .server-card { border-width: 2px; }
+    .server-card-header { padding: 1rem 1.25rem; color: white; }
+    .server-card-header h3 { font-size: 1rem; font-weight: 600; }
+    .server-card-header p { font-size: 0.875rem; opacity: 0.7; }
+    .server-card-body { padding: 1rem 1.25rem; }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0; font-size: 0.875rem; }
+    .info-row .label { color: var(--gray-500); }
+    .info-row .value { font-weight: 500; color: var(--gray-900); }
+    .info-row .value.highlight { color: var(--red); font-weight: 700; }
+
+    /* Flow */
+    .flow { display: flex; align-items: center; justify-content: center; gap: 0; padding: 1.5rem; overflow-x: auto; }
+    .flow-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.75rem 1.25rem; border-radius: 0.5rem; color: white; min-width: 130px; }
+    .flow-box .flow-label { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+    .flow-box .flow-sub { font-size: 0.75rem; opacity: 0.8; white-space: nowrap; }
+    .flow-arrow { margin: 0 0.25rem; color: var(--gray-400); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border-radius: 0.75rem; border: 1px solid var(--gray-200); }
     table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
-    th { padding: 0.625rem 0.75rem; text-align: left; font-weight: 600; }
-    td { padding: 0.5rem 0.75rem; border-top: 1px solid #f3f4f6; }
-    .separator { border: none; border-top: 1px solid #e5e7eb; margin: 0; }
-    code { background: #f3f4f6; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.75rem; font-family: 'SF Mono', 'Fira Code', monospace; }
+    th { padding: 0.625rem 0.75rem; text-align: left; font-weight: 600; white-space: nowrap; }
+    td { padding: 0.5rem 0.75rem; border-top: 1px solid var(--gray-100); white-space: nowrap; }
+    .th-navy { background: var(--navy); color: white; }
+    .th-red { background: var(--red); color: white; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .font-mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+    .font-semibold { font-weight: 600; }
+    .bg-red-50 { background: #fef2f2; }
+    .bg-orange-50 { background: #fff7ed; }
+    .bg-amber-50 { background: #fffbeb; }
+
+    /* Badges */
+    .badge-sm { display: inline-flex; align-items: center; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; color: white; }
+    .badge-green { background: var(--green); }
+    .badge-red { background: var(--red); }
+    .badge-orange { background: var(--orange); }
+    .badge-amber { background: var(--amber); }
+
+    /* Config How Section */
+    .config-card { margin-top: 1.5rem; border-color: rgba(30,58,95,0.2); background: var(--gray-50); }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--navy); color: white; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+    .step-title { font-size: 0.875rem; font-weight: 600; color: var(--gray-900); display: flex; align-items: center; gap: 0.5rem; }
+    .step-body { margin-left: 2rem; margin-top: 0.5rem; }
+    .step-body p { font-size: 0.875rem; color: var(--gray-500); margin-bottom: 0.5rem; }
+    .formula-box { padding: 0.75rem; border-radius: 0.5rem; background: var(--navy); color: white; font-family: monospace; font-size: 0.875rem; text-align: center; margin: 0.5rem 0; }
+    .example-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.5rem 0; }
+    @media (max-width: 768px) { .example-grid { grid-template-columns: 1fr; } }
+    .example-box { padding: 0.625rem; border-radius: 0.5rem; border: 1px solid var(--gray-200); background: white; }
+    .example-box .ex-label { font-size: 0.75rem; color: var(--gray-500); }
+    .example-box .ex-value { font-size: 0.875rem; font-family: monospace; font-weight: 600; color: var(--gray-900); }
+    .green-box { padding: 0.75rem; border-radius: 0.5rem; border-left: 4px solid var(--green); background: #f0fdf4; }
+    .red-box { padding: 0.75rem; border-radius: 0.5rem; border-left: 4px solid var(--red); background: #fef2f2; }
+    .green-box .box-title, .red-box .box-title { font-size: 0.75rem; font-weight: 600; color: var(--gray-900); margin-bottom: 0.25rem; }
+    .green-box p, .red-box p { font-size: 0.75rem; color: var(--gray-500); }
+    .code-block { padding: 0.75rem; border-radius: 0.5rem; background: #1e1e1e; color: #d4d4d4; font-family: monospace; font-size: 0.75rem; overflow-x: auto; margin: 0.5rem 0; }
+    .code-blue { color: #569cd6; }
+    .code-green { color: #6a9955; }
+
+    /* Finding Cards */
+    .finding { border-left-width: 4px; border-left-style: solid; }
+    .finding-error { border-left-color: var(--red); }
+    .finding-success { border-left-color: var(--green); }
+    .finding-warning { border-left-color: var(--orange); }
+    .finding-body { display: flex; gap: 0.75rem; padding: 1.25rem; }
+    .finding h4 { font-weight: 600; color: var(--gray-900); margin-bottom: 0.25rem; font-size: 0.875rem; }
+    .finding p { font-size: 0.875rem; color: var(--gray-500); }
+
+    /* CPU Cost */
+    .cpu-cost-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    @media (max-width: 768px) { .cpu-cost-grid { grid-template-columns: 1fr; } }
+    .cpu-box { padding: 1rem; border-radius: 0.5rem; }
+    .cpu-box .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; margin-right: 0.5rem; }
+    .cpu-box .cpu-label { font-weight: 600; color: var(--gray-900); }
+    .cpu-box .cpu-details { margin-top: 0.5rem; font-size: 0.875rem; color: var(--gray-500); }
+    .cpu-box .cpu-details span { display: block; padding: 0.1rem 0; }
+
+    /* Conclusion */
+    .conclusion-card { border-width: 2px; border-color: var(--navy); }
+    .conclusion-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0; }
+    @media (max-width: 768px) { .conclusion-grid { grid-template-columns: 1fr; } }
+    .conclusion-box { padding: 1rem; border-radius: 0.5rem; }
+    .conclusion-box .cbox-title { font-weight: 600; color: var(--gray-900); }
+    .conclusion-box .cbox-value { font-size: 1.5rem; font-weight: 700; margin-top: 0.25rem; }
+    .conclusion-box .cbox-sub { font-size: 0.875rem; color: var(--gray-500); margin-top: 0.25rem; }
+
+    /* Chart */
+    .chart-container { position: relative; width: 100%; height: 380px; }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 0.875rem; color: var(--gray-500); padding: 1.5rem 0; border-top: 1px solid var(--gray-200); margin-top: 1rem; }
+
+    /* Steps spacing */
+    .steps > div { margin-bottom: 1.25rem; }
+    .steps > div:last-child { margin-bottom: 0; }
   </style>
 </head>
 <body>
-  <div id="root"></div>
 
-  <script type="text/babel">
-    const { BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ResponsiveContainer } = Recharts;
+  <!-- HEADER -->
+  <header class="header">
+    <div class="container">
+      <span class="badge">TechBravo Project - Phase 2</span>
+      <h1>XML Bidder Load Testing Report</h1>
+      <p class="subtitle">OwnAdx Ad Exchange Platform - VM Based Bidder Server Performance &amp; Capacity Analysis</p>
+      <div class="meta">
+        <span>Date: February 25, 2026</span>
+        <span>Tool: Apache JMeter 5.6.3</span>
+        <span>Prepared by: Prathamesh Pednekar</span>
+      </div>
+    </div>
+  </header>
 
-    /* ========== COLOR CONSTANTS ========== */
-    const NAVY = "#1e3a5f";
-    const TEAL = "#0d9488";
-    const RED = "#dc2626";
-    const ORANGE = "#ea580c";
-    const GREEN = "#16a34a";
-    const AMBER = "#d97706";
+  <main class="main">
+    <div class="container">
 
-    /* ========== CHART DATA ========== */
-    const throughputData = [
-      { qps: "50", target: 50, achieved: 49.67 },
-      { qps: "100", target: 100, achieved: 99.47 },
-      { qps: "200", target: 200, achieved: 199.79 },
-      { qps: "300", target: 300, achieved: 329.57 },
-      { qps: "400", target: 400, achieved: 332.60 },
-      { qps: "500", target: 500, achieved: 496.60 },
-      { qps: "600", target: 600, achieved: 497.95 },
-      { qps: "700", target: 700, achieved: 989.21 },
-      { qps: "800", target: 800, achieved: 989.78 },
-      { qps: "900", target: 900, achieved: 989.20 },
-      { qps: "1000", target: 1000, achieved: 989.40 },
-      { qps: "1100", target: 1100, achieved: 991.46 },
-      { qps: "1200", target: 1200, achieved: 990.17 },
-      { qps: "1300", target: 1300, achieved: 990.17 },
-    ];
-
-    const fillRateData = [
-      { qps: "50", fillRate: 99.0, noBidRate: 1.0 },
-      { qps: "100", fillRate: 97.8, noBidRate: 2.2 },
-      { qps: "200", fillRate: 64.1, noBidRate: 35.9 },
-      { qps: "300", fillRate: 41.1, noBidRate: 58.9 },
-      { qps: "400", fillRate: 41.2, noBidRate: 58.8 },
-      { qps: "500", fillRate: 1.6, noBidRate: 98.4 },
-      { qps: "600", fillRate: 1.6, noBidRate: 98.4 },
-      { qps: "700", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "800", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "900", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "1000", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "1100", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "1200", fillRate: 0.8, noBidRate: 99.2 },
-      { qps: "1300", fillRate: 13.1, noBidRate: 86.9 },
-    ];
-
-    const responseTimeData = [
-      { qps: "50", avg: 96.81, p90: 96, p95: 99, p99: 407 },
-      { qps: "100", avg: 122.74, p90: 149, p95: 174, p99: 466 },
-      { qps: "200", avg: 148.69, p90: 193, p95: 204, p99: 582 },
-      { qps: "300", avg: 132.79, p90: 194, p95: 211, p99: 577 },
-      { qps: "400", avg: 128.16, p90: 191, p95: 200, p99: 263 },
-      { qps: "500", avg: 14.89, p90: 28, p95: 28, p99: 200 },
-      { qps: "600", avg: 13.14, p90: 11, p95: 11, p99: 100 },
-      { qps: "700", avg: 44.84, p90: 77, p95: 112, p99: 256 },
-      { qps: "800", avg: 48.51, p90: 120, p95: 175, p99: 234 },
-      { qps: "900", avg: 42.52, p90: 65, p95: 93, p99: 146 },
-      { qps: "1000", avg: 55.81, p90: 85, p95: 114, p99: 185 },
-      { qps: "1100", avg: 49.70, p90: 90, p95: 117, p99: 207 },
-      { qps: "1200", avg: 52.02, p90: 117, p95: 141, p99: 186 },
-      { qps: "1300", avg: 149.79, p90: 257, p95: 281, p99: 371 },
-    ];
-
-    const bidderCpuData = [
-      { qps: "300", xmlServer: 217.9, redis: 46.1, idle: 34.9 },
-      { qps: "400", xmlServer: 250, redis: 50, idle: 25 },
-      { qps: "700", xmlServer: 280.4, redis: 59.5, idle: 17.4 },
-      { qps: "900", xmlServer: 282.8, redis: 61.2, idle: 13.3 },
-      { qps: "1000", xmlServer: 287.4, redis: 62, idle: 11.6 },
-      { qps: "1100", xmlServer: 288.4, redis: 61.6, idle: 11.4 },
-      { qps: "1200", xmlServer: 297.7, redis: 67.1, idle: 8 },
-      { qps: "1300", xmlServer: 297.7, redis: 67.1, idle: 8 },
-    ];
-
-    const resultsData = [
-      { qps: "50", achieved: "49.67", samples: "2,979", fillRate: "99.0%", avg: "96.81", median: "92.00", p90: "96.00", p95: "99.00", p99: "407.20", errors: "0.00%", status: "passed" },
-      { qps: "100", achieved: "99.47", samples: "5,971", fillRate: "97.8%", avg: "122.74", median: "112.00", p90: "149.00", p95: "174.00", p99: "466.12", errors: "0.00%", status: "passed" },
-      { qps: "200", achieved: "199.79", samples: "12,005", fillRate: "64.1%", avg: "148.69", median: "158.00", p90: "193.00", p95: "204.00", p99: "582.18", errors: "0.00%", status: "passed" },
-      { qps: "300", achieved: "329.57", samples: "19,801", fillRate: "41.1%", avg: "132.79", median: "86.00", p90: "194.00", p95: "211.00", p99: "577.94", errors: "0.00%", status: "passed" },
-      { qps: "400", achieved: "332.60", samples: "20,019", fillRate: "41.2%", avg: "128.16", median: "83.00", p90: "191.00", p95: "200.00", p99: "263.00", errors: "0.00%", status: "capped" },
-      { qps: "500", achieved: "496.60", samples: "29,905", fillRate: "1.6%", avg: "14.89", median: "5.00", p90: "28.00", p95: "28.00", p99: "200.99", errors: "0.00%", status: "degraded" },
-      { qps: "600", achieved: "497.95", samples: "29,926", fillRate: "1.6%", avg: "13.14", median: "5.00", p90: "8.00", p95: "11.00", p99: "100.00", errors: "0.00%", status: "degraded" },
-      { qps: "700", achieved: "989.21", samples: "59,700", fillRate: "0.8%", avg: "44.84", median: "27.00", p90: "77.00", p95: "112.00", p99: "256.00", errors: "0.00%", status: "exceeded" },
-      { qps: "800", achieved: "989.78", samples: "59,764", fillRate: "0.8%", avg: "48.51", median: "26.00", p90: "120.00", p95: "175.00", p99: "234.00", errors: "0.00%", status: "exceeded" },
-      { qps: "900", achieved: "989.20", samples: "59,811", fillRate: "0.8%", avg: "42.52", median: "22.00", p90: "65.00", p95: "93.00", p99: "146.00", errors: "0.00%", status: "exceeded" },
-      { qps: "1000", achieved: "989.40", samples: "59,928", fillRate: "0.8%", avg: "55.81", median: "34.00", p90: "85.00", p95: "114.00", p99: "185.00", errors: "0.00%", status: "exceeded" },
-      { qps: "1100", achieved: "991.46", samples: "60,000", fillRate: "0.8%", avg: "49.70", median: "29.00", p90: "90.00", p95: "117.00", p99: "207.99", errors: "0.00%", status: "exceeded" },
-      { qps: "1200", achieved: "990.17", samples: "60,249", fillRate: "0.8%", avg: "52.02", median: "31.00", p90: "117.00", p95: "141.00", p99: "186.00", errors: "0.00%", status: "exceeded" },
-      { qps: "1300", achieved: "990.17", samples: "60,281", fillRate: "13.1%", avg: "149.79", median: "123.00", p90: "257.00", p95: "281.00", p99: "371.00", errors: "0.00%", status: "exceeded" },
-    ];
-
-    const cpuTableData = [
-      { qps: "300", xmlCpu: "217.9%", redisCpu: "46.1%", totalUsed: "264.0%", idle: "34.9%", loadAvg: "1.26" },
-      { qps: "400", xmlCpu: "~250%", redisCpu: "~50%", totalUsed: "~300%", idle: "~25%", loadAvg: "~1.5" },
-      { qps: "700", xmlCpu: "280.4%", redisCpu: "59.5%", totalUsed: "339.9%", idle: "17.4%", loadAvg: "2.11" },
-      { qps: "900", xmlCpu: "282.8%", redisCpu: "61.2%", totalUsed: "344.0%", idle: "13.3%", loadAvg: "~2.0" },
-      { qps: "1000", xmlCpu: "287.4%", redisCpu: "62.0%", totalUsed: "349.4%", idle: "11.6%", loadAvg: "1.30" },
-      { qps: "1100", xmlCpu: "288.4%", redisCpu: "61.6%", totalUsed: "350.0%", idle: "11.4%", loadAvg: "1.23" },
-      { qps: "1200", xmlCpu: "297.7%", redisCpu: "67.1%", totalUsed: "364.8%", idle: "8.0%", loadAvg: "2.04" },
-      { qps: "1300", xmlCpu: "297.7%", redisCpu: "67.1%", totalUsed: "364.8%", idle: "8.0%", loadAvg: "2.04" },
-    ];
-
-    const configData = [
-      { qps: "50", threads: "30", throughput: "3,000", rampup: "0", duration: "60" },
-      { qps: "100", threads: "75", throughput: "6,000", rampup: "0", duration: "60" },
-      { qps: "200", threads: "150", throughput: "12,000", rampup: "0", duration: "60" },
-      { qps: "300", threads: "200", throughput: "18,000", rampup: "0", duration: "60" },
-      { qps: "400", threads: "275", throughput: "24,000", rampup: "0", duration: "60" },
-      { qps: "500", threads: "350", throughput: "30,000", rampup: "0", duration: "60" },
-      { qps: "600", threads: "415", throughput: "36,000", rampup: "0", duration: "60" },
-      { qps: "700", threads: "485", throughput: "42,000", rampup: "0", duration: "60" },
-      { qps: "800", threads: "555", throughput: "48,000", rampup: "0", duration: "60" },
-      { qps: "900", threads: "625", throughput: "54,000", rampup: "0", duration: "60" },
-      { qps: "1000", threads: "700", throughput: "60,000", rampup: "0", duration: "60" },
-      { qps: "1100", threads: "770", throughput: "66,000", rampup: "0", duration: "60" },
-      { qps: "1200", threads: "840", throughput: "72,000", rampup: "0", duration: "60" },
-      { qps: "1300", threads: "910", throughput: "78,000", rampup: "0", duration: "60" },
-    ];
-
-    /* ========== SMALL COMPONENTS ========== */
-
-    function SectionTitle({ number, title }) {
-      return (
-        <div className="flex items-center gap-3 mb-6">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-navy text-white text-sm font-bold shrink-0">{number}</span>
-          <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+      <!-- SECTION 1: Executive Summary -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">1</span><h2>Executive Summary</h2></div>
+        <p class="desc">
+          Load testing was conducted on the OwnAdx XML Bidder from a dedicated VM-based load testing server to identify the maximum
+          capacity of the bidder infrastructure. Tests were progressively scaled from 50 QPS to 1300 QPS. The testing revealed that
+          the bidder server CPU (4 cores) is the primary bottleneck, capping real bid throughput at ~332 QPS with normal fill rate
+          and total request handling at ~991 QPS with degraded fill rate. Error rate remained 0% across all tests.
+        </p>
+        <div class="stats-grid">
+          <div class="card stat-card stat-warning"><div class="card-body"><div class="stat-title">Max Total QPS</div><div class="stat-value">~991 QPS</div><div class="stat-sub">Hard ceiling (0.8% fill rate)</div></div></div>
+          <div class="card stat-card stat-error"><div class="card-body"><div class="stat-title">Max Bid QPS</div><div class="stat-value">~332 QPS</div><div class="stat-sub">With 41% fill rate</div></div></div>
+          <div class="card stat-card stat-success"><div class="card-body"><div class="stat-title">Error Rate</div><div class="stat-value">0.00%</div><div class="stat-sub">Across all 14 test rounds</div></div></div>
+          <div class="card stat-card stat-error"><div class="card-body"><div class="stat-title">Bottleneck</div><div class="stat-value">Bidder CPU</div><div class="stat-sub">4 cores at 88% usage</div></div></div>
         </div>
-      );
-    }
+      </section>
 
-    function StatCard({ title, value, subtitle, variant = "default" }) {
-      const border = { default: "border-gray-200", success: "border-green-600", warning: "border-orange-600", error: "border-red-600" };
-      const bg = { default: "", success: "bg-green-50", warning: "bg-orange-50", error: "bg-red-50" };
-      const valColor = { default: "text-gray-900", success: "text-green-600", warning: "text-orange-600", error: "text-red-600" };
-      return (
-        <div className={`card border-2 ${border[variant]} ${bg[variant]}`}>
-          <div className="p-5">
-            <p className="text-sm font-medium text-gray-500">{title}</p>
-            <p className={`text-2xl font-bold mt-1 ${valColor[variant]}`}>{value}</p>
-            {subtitle && <p className="text-xs text-gray-500 mt-1">{subtitle}</p>}
+      <hr class="separator" />
+
+      <!-- SECTION 2: Infrastructure Configuration -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">2</span><h2>Infrastructure Configuration</h2></div>
+        <p class="desc">The test infrastructure consists of three servers: a load testing VM, an Nginx reverse proxy, and the bidder server.</p>
+        <div class="grid-3">
+          <div class="card server-card" style="border-color: var(--navy);">
+            <div class="server-card-header" style="background: var(--navy);"><h3>Load Testing VM</h3><p>JMeter Load Generator</p></div>
+            <div class="server-card-body">
+              <div class="info-row"><span class="label">Hostname</span><span class="value">load-testing-server</span></div>
+              <div class="info-row"><span class="label">IP Address</span><span class="value">23.226.123.90</span></div>
+              <div class="info-row"><span class="label">CPU</span><span class="value">8 vCPUs</span></div>
+              <div class="info-row"><span class="label">RAM</span><span class="value">7.8 GB</span></div>
+              <div class="info-row"><span class="label">Peak CPU</span><span class="value">4-5%</span></div>
+              <div class="info-row"><span class="label">Status</span><span class="value">Not a bottleneck</span></div>
+            </div>
+          </div>
+          <div class="card server-card" style="border-color: var(--teal);">
+            <div class="server-card-header" style="background: var(--teal);"><h3>Nginx Server</h3><p>Reverse Proxy</p></div>
+            <div class="server-card-body">
+              <div class="info-row"><span class="label">Hostname</span><span class="value">xml-nginx-demo</span></div>
+              <div class="info-row"><span class="label">CPU</span><span class="value">2 vCPUs</span></div>
+              <div class="info-row"><span class="label">RAM</span><span class="value">2 GB</span></div>
+              <div class="info-row"><span class="label">Peak CPU</span><span class="value">35-40%</span></div>
+              <div class="info-row"><span class="label">Peak RAM</span><span class="value">~200 MB (10%)</span></div>
+              <div class="info-row"><span class="label">Status</span><span class="value">Not a bottleneck</span></div>
+            </div>
+          </div>
+          <div class="card server-card" style="border-color: var(--red);">
+            <div class="server-card-header" style="background: var(--red);"><h3>Bidder Server</h3><p>spdp-xml-server + Redis</p></div>
+            <div class="server-card-body">
+              <div class="info-row"><span class="label">Hostname</span><span class="value">xml-bdr-demo-debug</span></div>
+              <div class="info-row"><span class="label">CPU</span><span class="value">4 vCPUs (KVM)</span></div>
+              <div class="info-row"><span class="label">RAM</span><span class="value">16 GB</span></div>
+              <div class="info-row"><span class="label">Disk</span><span class="value">40 GB (49% used)</span></div>
+              <div class="info-row"><span class="label">Peak CPU</span><span class="value">88% (3.5/4 cores)</span></div>
+              <div class="info-row"><span class="label">Peak RAM</span><span class="value">27% (4.3 GB)</span></div>
+              <div class="info-row"><span class="label">Status</span><span class="value highlight">BOTTLENECK</span></div>
+            </div>
           </div>
         </div>
-      );
-    }
+      </section>
 
-    function InfoRow({ label, value, highlight }) {
-      return (
-        <div className="flex items-center justify-between">
-          <span className="text-gray-500">{label}</span>
-          <span className={`font-medium ${highlight ? "text-red-600 font-bold" : "text-gray-900"}`}>{value}</span>
+      <hr class="separator" />
+
+      <!-- SECTION 3: Request Flow -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">3</span><h2>Request Flow Architecture</h2></div>
+        <div class="card">
+          <div class="flow">
+            <div class="flow-box" style="background:var(--navy);"><span class="flow-label">JMeter</span><span class="flow-sub">8 CPU, 7.8 GB</span></div>
+            <svg class="flow-arrow" width="40" height="16" viewBox="0 0 40 16"><path d="M2 8H38M38 8L31 2M38 8L31 14" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="flow-box" style="background:var(--teal);"><span class="flow-label">Nginx</span><span class="flow-sub">2 CPU, 2 GB</span></div>
+            <svg class="flow-arrow" width="40" height="16" viewBox="0 0 40 16"><path d="M2 8H38M38 8L31 2M38 8L31 14" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="flow-box" style="background:var(--red);"><span class="flow-label">spdp-xml-server</span><span class="flow-sub">4 CPU, 16 GB</span></div>
+            <svg class="flow-arrow" width="40" height="16" viewBox="0 0 40 16"><path d="M2 8H38M38 8L31 2M38 8L31 14" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="flow-box" style="background:var(--orange);"><span class="flow-label">Redis</span><span class="flow-sub">Cache/DB</span></div>
+          </div>
+          <p style="text-align:center; font-size:0.875rem; color:var(--gray-500); padding:0 1.5rem 1.5rem;">
+            Nginx forwards all requests to the bidder. The bidder queries Redis for bid data. Response: 200 (bid) or 204 (no bid).
+          </p>
         </div>
-      );
-    }
+      </section>
 
-    function FindingCard({ number, title, description, variant }) {
-      const borderCol = { success: "border-l-green-600", warning: "border-l-orange-600", error: "border-l-red-600" };
-      return (
-        <div className={`card border-l-4 ${borderCol[variant]}`}>
-          <div className="p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0 mt-0.5">{number}</span>
+      <hr class="separator" />
+
+      <!-- SECTION 4: JMeter Config -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">4</span><h2>JMeter Test Configuration</h2></div>
+        <p class="desc">Tests were conducted with 0-second ramp-up (sudden spike) and 60-second duration per round. The Constant Throughput Timer was used in shared mode.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr class="th-navy"><th>QPS Target</th><th class="text-right">Threads</th><th class="text-right">Throughput (samples/min)</th><th class="text-right">Ramp-Up (sec)</th><th class="text-right">Duration (sec)</th></tr></thead>
+            <tbody id="config-table"></tbody>
+          </table>
+        </div>
+
+        <!-- How Configuration Was Set -->
+        <div class="card config-card">
+          <div class="card-header">
+            <h3>How Was This Configuration Set?</h3>
+            <p>Understanding the relationship between QPS, Throughput, and Threads</p>
+          </div>
+          <div class="card-content">
+            <div class="steps">
               <div>
-                <h4 className="font-semibold text-gray-900 mb-1">{title}</h4>
-                <p className="text-sm text-gray-500 leading-relaxed">{description}</p>
+                <div class="step-title"><span class="step-num">1</span> Throughput (samples/min) - How QPS Target is Set</div>
+                <div class="step-body">
+                  <p>JMeter's Constant Throughput Timer controls the request rate using <strong>samples per minute</strong> (not per second). To convert:</p>
+                  <div class="formula-box">Throughput = Target QPS x 60</div>
+                  <div class="example-grid">
+                    <div class="example-box"><div class="ex-label">Example: 50 QPS</div><div class="ex-value">50 x 60 = 3,000 samples/min</div></div>
+                    <div class="example-box"><div class="ex-label">Example: 300 QPS</div><div class="ex-value">300 x 60 = 18,000 samples/min</div></div>
+                    <div class="example-box"><div class="ex-label">Example: 1000 QPS</div><div class="ex-value">1000 x 60 = 60,000 samples/min</div></div>
+                  </div>
+                  <p>This throughput value is passed to the .jmx test plan via the <code>-Jthroughput</code> flag. The Constant Throughput Timer distributes this load evenly across all threads in <strong>shared mode</strong>.</p>
+                </div>
+              </div>
+              <div>
+                <div class="step-title"><span class="step-num">2</span> Thread Count - Why These Numbers?</div>
+                <div class="step-body">
+                  <p>Threads represent virtual users. The thread count is calculated as approximately <strong>0.7 threads per QPS</strong>:</p>
+                  <div class="formula-box">Threads = QPS x Avg Response Time (seconds)</div>
+                  <p>Since the bidder's avg response time is ~100-150ms for bids and ~13ms for no-bids, we need enough threads to keep requests flowing. The 0.7 multiplier provides sufficient headroom. The Constant Throughput Timer caps the actual rate regardless of thread count.</p>
+                </div>
+              </div>
+              <div>
+                <div class="step-title"><span class="step-num">3</span> How QPS Was Actually Achieved</div>
+                <div class="step-body">
+                  <p>The Constant Throughput Timer adds calculated delays between requests to maintain the target rate. The <strong>achieved QPS</strong> is measured from the .jtl result file.</p>
+                  <div class="grid-2" style="margin-top:0.75rem;">
+                    <div class="green-box"><div class="box-title">When Target QPS Was Met (50-300 QPS)</div><p>Bidder CPU had headroom. All requests processed normally with high fill rate (41-99%). Achieved QPS matched target.</p></div>
+                    <div class="red-box"><div class="box-title">When Target QPS Was Not Met (400+ QPS)</div><p>Bidder CPU hit its limit. Achieved QPS plateaued at ~991. The bidder reduced fill rate to 0.8% by skipping bid processing.</p></div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="step-title"><span class="step-num">4</span> Ramp-Up = 0 Seconds and Duration = 60 Seconds</div>
+                <div class="step-body">
+                  <p><strong>Ramp-Up = 0 seconds</strong> means all threads start simultaneously (sudden spike), simulating worst-case burst traffic.</p>
+                  <p><strong>Duration = 60 seconds</strong> ensures enough samples for statistical significance. At 1000 QPS, we collect ~60,000 samples per round.</p>
+                </div>
+              </div>
+              <div>
+                <div class="step-title"><span class="step-num">5</span> Automated via Bash Script</div>
+                <div class="step-body">
+                  <p>All values are calculated automatically by the <code>run_test.sh</code> script. It accepts a single QPS argument:</p>
+                  <div class="code-block">
+                    <div><span class="code-blue">$</span> ./run_test.sh 300</div>
+                    <div class="code-green"># Auto-calculates: Throughput = 300 x 60 = 18,000 | Threads = 300 x 0.7 = 210</div>
+                    <div class="code-green"># Passes -Jthroughput=18000 -Jthreads=210 -Jrampup=0 -Jduration=60 to JMeter</div>
+                    <div class="code-green"># JMeter reads these via ${__P(throughput)}, ${__P(threads)} in the .jmx file</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      );
-    }
+      </section>
 
-    function FlowBox({ label, sublabel, color }) {
-      return (
-        <div className={`flex flex-col items-center justify-center px-5 py-3 rounded-lg min-w-[130px] text-white ${color}`}>
-          <span className="text-sm font-semibold whitespace-nowrap">{label}</span>
-          <span className="text-xs opacity-80 whitespace-nowrap">{sublabel}</span>
+      <hr class="separator" />
+
+      <!-- SECTION 5: Complete Results -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">5</span><h2>Complete Test Results</h2></div>
+        <p class="desc">Results from all 14 test rounds. QPS is capped at ~332 with normal fill rate (41%) and at ~991 with degraded fill rate (0.8%). Error rate remained 0%.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr class="th-navy"><th>Target QPS</th><th>Achieved QPS</th><th>Samples</th><th>Fill Rate</th><th>Avg (ms)</th><th>Median</th><th>90th</th><th>95th</th><th>99th</th><th>Error %</th><th>Status</th></tr></thead>
+            <tbody id="results-table"></tbody>
+          </table>
         </div>
-      );
-    }
+      </section>
 
-    function ArrowSvg({ label }) {
-      return (
-        <div className="flex flex-col items-center gap-0.5 mx-1">
-          {label && <span className="text-xs font-bold text-gray-400">{label}</span>}
-          <svg width="40" height="16" viewBox="0 0 40 16" fill="none">
-            <path d="M2 8H38M38 8L31 2M38 8L31 14" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
+      <hr class="separator" />
+
+      <!-- SECTION 6: Throughput Analysis -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">6</span><h2>Throughput Analysis</h2></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3>Target vs Achieved QPS</h3><p>QPS hits a hard ceiling at ~991 regardless of target.</p></div>
+            <div class="card-content"><div class="chart-container"><canvas id="throughputChart"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Fill Rate (Bid Rate) Trend</h3><p>Fill rate drops from 42% to 0.8% above 400 QPS.</p></div>
+            <div class="card-content"><div class="chart-container"><canvas id="fillRateChart"></canvas></div></div>
+          </div>
         </div>
-      );
-    }
+      </section>
 
-    function StatusBadge({ status }) {
-      const styles = {
-        passed: "bg-green-600 text-white",
-        capped: "bg-red-600 text-white",
-        degraded: "bg-orange-600 text-white",
-        exceeded: "bg-amber-600 text-white",
-      };
-      const labels = { passed: "Target Met", capped: "CPU Capped", degraded: "Fill Degraded", exceeded: "Ceiling Hit" };
-      return <span className={`badge ${styles[status]}`}>{labels[status]}</span>;
-    }
+      <hr class="separator" />
 
-    /* ========== MAIN APP ========== */
+      <!-- SECTION 7: Response Time -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">7</span><h2>Response Time Analysis</h2></div>
+        <div class="card">
+          <div class="card-header"><h3>Response Time Percentiles Across QPS Levels</h3><p>Response times drop at 500+ QPS because 99% of responses are cheap 204 (no bid) responses.</p></div>
+          <div class="card-content"><div class="chart-container"><canvas id="responseTimeChart"></canvas></div></div>
+        </div>
+      </section>
 
-    function App() {
-      return (
-        <div className="min-h-screen bg-gray-50">
+      <hr class="separator" />
 
-          {/* HEADER */}
-          <header className="bg-navy text-white">
-            <div className="max-w-7xl mx-auto px-6 py-10">
-              <span className="badge bg-white/20 text-white text-xs mb-2">TechBravo Project - Phase 2</span>
-              <h1 className="text-3xl font-bold tracking-tight mt-2">XML Bidder Load Testing Report</h1>
-              <p className="text-white/70 text-lg mt-1">OwnAdx Ad Exchange Platform - VM Based Bidder Server Performance & Capacity Analysis</p>
-              <div className="flex flex-wrap items-center gap-6 mt-4 text-sm text-white/60">
-                <span>Date: February 25, 2026</span>
-                <span>Tool: Apache JMeter 5.6.3</span>
-                <span>Prepared by: QA Team</span>
+      <!-- SECTION 8: CPU Analysis -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">8</span><h2>Bidder Server CPU Analysis (Root Cause)</h2></div>
+        <p class="desc">CPU monitoring during each test round revealed that the bidder server (4 vCPUs = 400% max) is the bottleneck. The spdp-xml-server process alone consumes up to 297.7% CPU.</p>
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <div class="card-header"><h3>Bidder CPU Usage by Component</h3><p>Stacked bar: spdp-xml-server, Redis, and idle. Max 400% (4 cores).</p></div>
+            <div class="card-content"><div class="chart-container"><canvas id="cpuChart"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Bidder CPU Breakdown Table</h3><p>Detailed CPU readings from Linux top command.</p></div>
+            <div class="card-content">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr class="th-red"><th>QPS</th><th>spdp-xml-server</th><th>Redis</th><th>Total (of 400%)</th><th>Idle</th><th>Load Avg</th></tr></thead>
+                  <tbody id="cpu-table"></tbody>
+                </table>
               </div>
             </div>
-          </header>
-
-          <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
-
-            {/* SECTION 1: Executive Summary */}
-            <section>
-              <SectionTitle number="1" title="Executive Summary" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                Load testing was conducted on the OwnAdx XML Bidder from a dedicated VM-based load testing server to identify the maximum
-                capacity of the bidder infrastructure. Tests were progressively scaled from 50 QPS to 1300 QPS. The testing revealed that
-                the bidder server CPU (4 cores) is the primary bottleneck, capping real bid throughput at ~332 QPS with normal fill rate
-                and total request handling at ~991 QPS with degraded fill rate. The bidder server auto-reduces its bid processing (fill rate
-                drops from 42% to 0.8%) under high load to protect itself from CPU exhaustion. Error rate remained 0% across all tests.
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard title="Max Total QPS" value="~991 QPS" subtitle="Hard ceiling (0.8% fill rate)" variant="warning" />
-                <StatCard title="Max Bid QPS" value="~332 QPS" subtitle="With 41% fill rate" variant="error" />
-                <StatCard title="Error Rate" value="0.00%" subtitle="Across all 14 test rounds" variant="success" />
-                <StatCard title="Bottleneck" value="Bidder CPU" subtitle="4 cores at 88% usage" variant="error" />
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 2: Infrastructure Configuration */}
-            <section>
-              <SectionTitle number="2" title="Infrastructure Configuration" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                The test infrastructure consists of three servers: a load testing VM, an Nginx reverse proxy, and the bidder server.
-                Below are the hardware specifications of each server used during the load testing.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Load Testing VM */}
-                <div className="card border-2 border-navy">
-                  <div className="bg-navy text-white p-4">
-                    <h3 className="text-base font-semibold">Load Testing VM</h3>
-                    <p className="text-white/70 text-sm">JMeter Load Generator</p>
-                  </div>
-                  <div className="p-4 space-y-3 text-sm">
-                    <InfoRow label="Hostname" value="load-testing-server" />
-                    <InfoRow label="IP Address" value="23.226.123.90" />
-                    <InfoRow label="CPU" value="8 vCPUs" />
-                    <InfoRow label="RAM" value="7.8 GB" />
-                    <InfoRow label="Peak CPU Usage" value="4-5%" />
-                    <InfoRow label="Status" value="Not a bottleneck" />
-                  </div>
-                </div>
-                {/* Nginx */}
-                <div className="card border-2 border-teal">
-                  <div className="bg-teal text-white p-4">
-                    <h3 className="text-base font-semibold">Nginx Server</h3>
-                    <p className="text-white/70 text-sm">Reverse Proxy</p>
-                  </div>
-                  <div className="p-4 space-y-3 text-sm">
-                    <InfoRow label="Hostname" value="xml-nginx-demo" />
-                    <InfoRow label="CPU" value="2 vCPUs" />
-                    <InfoRow label="RAM" value="2 GB" />
-                    <InfoRow label="Peak CPU Usage" value="35-40%" />
-                    <InfoRow label="Peak RAM Usage" value="~200 MB (10%)" />
-                    <InfoRow label="Status" value="Not a bottleneck" />
-                  </div>
-                </div>
-                {/* Bidder */}
-                <div className="card border-2 border-red-600">
-                  <div className="bg-red-600 text-white p-4">
-                    <h3 className="text-base font-semibold">Bidder Server</h3>
-                    <p className="text-white/70 text-sm">spdp-xml-server + Redis</p>
-                  </div>
-                  <div className="p-4 space-y-3 text-sm">
-                    <InfoRow label="Hostname" value="xml-bdr-demo-debug" />
-                    <InfoRow label="CPU" value="4 vCPUs (KVM)" />
-                    <InfoRow label="RAM" value="16 GB" />
-                    <InfoRow label="Disk" value="40 GB (49% used)" />
-                    <InfoRow label="Peak CPU Usage" value="88% (3.5/4 cores)" />
-                    <InfoRow label="Peak RAM Usage" value="27% (4.3 GB)" />
-                    <InfoRow label="Status" value="BOTTLENECK" highlight />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 3: Request Flow */}
-            <section>
-              <SectionTitle number="3" title="Request Flow Architecture" />
-              <div className="card">
-                <div className="p-6">
-                  <div className="overflow-x-auto">
-                    <div className="min-w-[600px] flex items-center justify-center gap-0 py-4">
-                      <FlowBox label="JMeter" sublabel="8 CPU, 7.8 GB" color="bg-navy" />
-                      <ArrowSvg />
-                      <FlowBox label="Nginx" sublabel="2 CPU, 2 GB" color="bg-teal" />
-                      <ArrowSvg />
-                      <FlowBox label="spdp-xml-server" sublabel="4 CPU, 16 GB" color="bg-red-600" />
-                      <ArrowSvg label="query" />
-                      <FlowBox label="Redis" sublabel="Cache/DB" color="bg-orange-600" />
-                    </div>
-                  </div>
-                  <p className="text-center text-sm text-gray-500 mt-4">
-                    Nginx forwards all requests to the bidder. The bidder queries Redis for bid data. Response: 200 (bid) or 204 (no bid).
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 4: JMeter Config */}
-            <section>
-              <SectionTitle number="4" title="JMeter Test Configuration" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                Tests were conducted with 0-second ramp-up (sudden spike) and 60-second duration per round.
-                The Constant Throughput Timer was used in shared mode to coordinate threads for the target QPS.
-              </p>
-              <div className="card overflow-x-auto">
-                <table>
-                  <thead>
-                    <tr className="bg-navy">
-                      <th className="text-white">QPS Target</th>
-                      <th className="text-white text-right">Threads</th>
-                      <th className="text-white text-right">Throughput (samples/min)</th>
-                      <th className="text-white text-right">Ramp-Up (sec)</th>
-                      <th className="text-white text-right">Duration (sec)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {configData.map(row => (
-                      <tr key={row.qps}>
-                        <td className="font-semibold text-gray-900">{row.qps} QPS</td>
-                        <td className="text-right font-mono text-gray-900">{row.threads}</td>
-                        <td className="text-right font-mono text-gray-900">{row.throughput}</td>
-                        <td className="text-right font-mono text-gray-900">{row.rampup}</td>
-                        <td className="text-right font-mono text-gray-900">{row.duration}s</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* How Configuration Was Set */}
-              <div className="card mt-6 border-navy/20 bg-gray-50">
-                <div className="card-header">
-                  <h3 className="text-base font-semibold text-gray-900">How Was This Configuration Set?</h3>
-                  <p className="text-sm text-gray-500 mt-0.5">Understanding the relationship between QPS, Throughput, and Threads</p>
-                </div>
-                <div className="card-content space-y-5">
-
-                  {/* Point 1 */}
-                  <div>
-                    <h4 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0">1</span>
-                      Throughput (samples/min) - How QPS Target is Set
-                    </h4>
-                    <div className="ml-8 mt-2 space-y-2">
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        JMeter's Constant Throughput Timer controls the request rate using <strong className="text-gray-900">samples per minute</strong> (not per second).
-                        To convert your desired QPS to JMeter throughput:
-                      </p>
-                      <div className="p-3 rounded-lg bg-navy text-white font-mono text-sm text-center">
-                        Throughput = Target QPS x 60
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                          <p className="text-xs text-gray-500">Example: 50 QPS</p>
-                          <p className="text-sm font-mono font-semibold text-gray-900">50 x 60 = 3,000 samples/min</p>
-                        </div>
-                        <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                          <p className="text-xs text-gray-500">Example: 300 QPS</p>
-                          <p className="text-sm font-mono font-semibold text-gray-900">300 x 60 = 18,000 samples/min</p>
-                        </div>
-                        <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                          <p className="text-xs text-gray-500">Example: 1000 QPS</p>
-                          <p className="text-sm font-mono font-semibold text-gray-900">1000 x 60 = 60,000 samples/min</p>
-                        </div>
-                      </div>
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        This throughput value is passed to the .jmx test plan via the <code>-Jthroughput</code> flag.
-                        The Constant Throughput Timer then distributes this load evenly across all threads in <strong className="text-gray-900">shared mode</strong>,
-                        meaning all threads collectively produce the target QPS regardless of individual thread speed.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Point 2 */}
-                  <div>
-                    <h4 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0">2</span>
-                      Thread Count - Why These Numbers?
-                    </h4>
-                    <div className="ml-8 mt-2 space-y-2">
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        Threads represent virtual users sending requests simultaneously. The thread count is calculated as approximately
-                        <strong className="text-gray-900"> 0.7 threads per QPS</strong>, derived from:
-                      </p>
-                      <div className="p-3 rounded-lg bg-navy text-white font-mono text-sm text-center">
-                        Threads = QPS x Avg Response Time (seconds)
-                      </div>
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        Since the bidder's average response time is ~100-150ms (0.1-0.15 seconds) for bid responses and ~13ms for no-bid responses,
-                        we need enough threads to keep requests flowing while each thread waits for its response. The 0.7 multiplier provides
-                        sufficient headroom. If threads are too low, JMeter cannot generate the target QPS because all threads are busy waiting.
-                        If threads are too high, it wastes memory but does not affect the test since the Constant Throughput Timer caps the rate.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Point 3 */}
-                  <div>
-                    <h4 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0">3</span>
-                      How QPS Was Actually Achieved
-                    </h4>
-                    <div className="ml-8 mt-2 space-y-2">
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        The Constant Throughput Timer works by adding calculated delays between requests. Each thread checks the global
-                        request count and pauses just long enough to maintain the target rate. The <strong className="text-gray-900">achieved QPS</strong> (shown in results)
-                        is measured from the actual .jtl result file - total samples divided by test duration.
-                      </p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="p-3 rounded-lg border-l-4 border-l-green-600 bg-green-50">
-                          <p className="text-xs font-semibold text-gray-900 mb-1">When Target QPS Was Met (50-300 QPS)</p>
-                          <p className="text-xs text-gray-500 leading-relaxed">
-                            Bidder CPU had headroom. All requests were processed normally with high fill rate (41-99%). Achieved QPS matched or closely tracked target.
-                          </p>
-                        </div>
-                        <div className="p-3 rounded-lg border-l-4 border-l-red-600 bg-red-50">
-                          <p className="text-xs font-semibold text-gray-900 mb-1">When Target QPS Was Not Met (400+ QPS)</p>
-                          <p className="text-xs text-gray-500 leading-relaxed">
-                            Bidder CPU hit its limit. Even though JMeter sent more requests, the achieved QPS plateaued at ~991.
-                            The bidder reduced fill rate to 0.8% to handle more total requests by skipping expensive bid processing.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Point 4 */}
-                  <div>
-                    <h4 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0">4</span>
-                      Ramp-Up = 0 Seconds and Duration = 60 Seconds
-                    </h4>
-                    <div className="ml-8 mt-2 space-y-2">
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        <strong className="text-gray-900">Ramp-Up = 0 seconds</strong> means all threads start simultaneously (sudden spike), simulating a worst-case burst traffic scenario.
-                      </p>
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        <strong className="text-gray-900">Duration = 60 seconds</strong> ensures enough samples are collected for statistical significance.
-                        At 1000 QPS for 60 seconds, we collect ~60,000 samples per round.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Point 5 */}
-                  <div>
-                    <h4 className="font-semibold text-gray-900 text-sm flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-navy text-white text-xs font-bold shrink-0">5</span>
-                      Automated via Bash Script
-                    </h4>
-                    <div className="ml-8 mt-2 space-y-2">
-                      <p className="text-sm text-gray-500 leading-relaxed">
-                        All configuration values were calculated and passed automatically by the <code>run_test.sh</code> script
-                        on the load testing VM. The script accepts a single QPS argument and auto-calculates:
-                      </p>
-                      <div className="p-3 rounded-lg bg-gray-900 text-gray-300 font-mono text-xs leading-relaxed overflow-x-auto">
-                        <div><span className="text-blue-400">$</span> ./run_test.sh 300</div>
-                        <div className="mt-1 text-green-400"># Auto-calculates: Throughput = 300 x 60 = 18,000 | Threads = 300 x 0.7 = 210</div>
-                        <div className="text-green-400"># Passes -Jthroughput=18000 -Jthreads=210 -Jrampup=0 -Jduration=60 to JMeter</div>
-                        <div className="text-green-400">{`# JMeter reads these via \${__P(throughput)}, \${__P(threads)} in the .jmx file`}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 5: Complete Results */}
-            <section>
-              <SectionTitle number="5" title="Complete Test Results" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                Results from all 14 test rounds. Key observation: QPS is capped at ~332 with normal fill rate (41%) and at ~991 with
-                degraded fill rate (0.8%). Error rate remained 0% across all rounds.
-              </p>
-              <div className="card overflow-x-auto">
-                <table>
-                  <thead>
-                    <tr className="bg-navy">
-                      <th className="text-white">Target QPS</th>
-                      <th className="text-white">Achieved QPS</th>
-                      <th className="text-white">Samples</th>
-                      <th className="text-white">Fill Rate</th>
-                      <th className="text-white">Avg (ms)</th>
-                      <th className="text-white">Median</th>
-                      <th className="text-white">90th</th>
-                      <th className="text-white">95th</th>
-                      <th className="text-white">99th</th>
-                      <th className="text-white">Error %</th>
-                      <th className="text-white">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {resultsData.map(row => (
-                      <tr key={row.qps} className={row.status==="capped"?"bg-red-50":row.status==="degraded"?"bg-orange-50":row.status==="exceeded"?"bg-amber-50":""}>
-                        <td className="font-semibold text-gray-900">{row.qps}</td>
-                        <td className="font-mono text-gray-900 font-semibold">{row.achieved}</td>
-                        <td className="font-mono text-gray-900">{row.samples}</td>
-                        <td className="font-mono text-gray-900">{row.fillRate}</td>
-                        <td className="font-mono text-gray-900">{row.avg}</td>
-                        <td className="font-mono text-gray-900">{row.median}</td>
-                        <td className="font-mono text-gray-900">{row.p90}</td>
-                        <td className="font-mono text-gray-900">{row.p95}</td>
-                        <td className="font-mono text-gray-900">{row.p99}</td>
-                        <td className="font-mono text-gray-900">{row.errors}</td>
-                        <td><StatusBadge status={row.status} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 6: Throughput Analysis */}
-            <section>
-              <SectionTitle number="6" title="Throughput Analysis" />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="card">
-                  <div className="card-header">
-                    <h3 className="text-base font-semibold text-gray-900">Target vs Achieved QPS</h3>
-                    <p className="text-sm text-gray-500">QPS hits a hard ceiling at ~991 regardless of target.</p>
-                  </div>
-                  <div className="card-content">
-                    <div style={{height: 400, width: "100%"}}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={throughputData} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                          <XAxis dataKey="qps" tick={{ fontSize: 11 }} label={{ value: "Target QPS", position: "insideBottom", offset: -2, fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 11 }} label={{ value: "QPS", angle: -90, position: "insideLeft", fontSize: 12 }} />
-                          <Tooltip />
-                          <Legend />
-                          <ReferenceLine y={991} stroke={RED} strokeDasharray="5 5" label={{ value: "Ceiling: ~991 QPS", position: "right", fontSize: 10, fill: RED }} />
-                          <Bar dataKey="target" name="Target QPS" fill={NAVY} radius={[4, 4, 0, 0]} opacity={0.5} />
-                          <Bar dataKey="achieved" name="Achieved QPS" fill={TEAL} radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </div>
-                <div className="card">
-                  <div className="card-header">
-                    <h3 className="text-base font-semibold text-gray-900">Fill Rate (Bid Rate) Trend</h3>
-                    <p className="text-sm text-gray-500">Fill rate drops from 42% to 0.8% above 400 QPS as bidder stops bidding to protect CPU.</p>
-                  </div>
-                  <div className="card-content">
-                    <div style={{height: 400, width: "100%"}}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={fillRateData} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                          <XAxis dataKey="qps" tick={{ fontSize: 11 }} label={{ value: "Target QPS", position: "insideBottom", offset: -2, fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 11 }} domain={[0, 100]} label={{ value: "%", angle: -90, position: "insideLeft", fontSize: 12 }} />
-                          <Tooltip />
-                          <Legend />
-                          <Area type="monotone" dataKey="fillRate" name="Fill Rate (200 Bid) %" fill={GREEN} fillOpacity={0.2} stroke={GREEN} strokeWidth={2} />
-                          <Area type="monotone" dataKey="noBidRate" name="No Bid (204) %" fill={ORANGE} fillOpacity={0.2} stroke={ORANGE} strokeWidth={2} />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 7: Response Time Analysis */}
-            <section>
-              <SectionTitle number="7" title="Response Time Analysis" />
-              <div className="card">
-                <div className="card-header">
-                  <h3 className="text-base font-semibold text-gray-900">Response Time Percentiles Across QPS Levels</h3>
-                  <p className="text-sm text-gray-500">Response times drop at 500+ QPS because 99% of responses are cheap 204 (no bid) responses.</p>
-                </div>
-                <div className="card-content">
-                  <div style={{height: 400, width: "100%"}}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={responseTimeData} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                        <XAxis dataKey="qps" tick={{ fontSize: 11 }} label={{ value: "Target QPS", position: "insideBottom", offset: -2, fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 11 }} label={{ value: "ms", angle: -90, position: "insideLeft", fontSize: 12 }} />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="avg" name="Average" stroke={TEAL} strokeWidth={2} dot={{ r: 4 }} />
-                        <Line type="monotone" dataKey="p90" name="90th Percentile" stroke={AMBER} strokeWidth={2} dot={{ r: 4 }} />
-                        <Line type="monotone" dataKey="p95" name="95th Percentile" stroke={ORANGE} strokeWidth={2} dot={{ r: 4 }} />
-                        <Line type="monotone" dataKey="p99" name="99th Percentile" stroke={RED} strokeWidth={2} dot={{ r: 4 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 8: Bidder CPU Analysis */}
-            <section>
-              <SectionTitle number="8" title="Bidder Server CPU Analysis (Root Cause)" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                CPU monitoring during each test round revealed that the bidder server (4 vCPUs = 400% max) is the bottleneck.
-                The spdp-xml-server process alone consumes up to 297.7% CPU (3 out of 4 cores) at peak load.
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                <div className="card">
-                  <div className="card-header">
-                    <h3 className="text-base font-semibold text-gray-900">Bidder CPU Usage by Component</h3>
-                    <p className="text-sm text-gray-500">Stacked bar showing spdp-xml-server, Redis, and remaining idle CPU. Max is 400% (4 cores).</p>
-                  </div>
-                  <div className="card-content">
-                    <div style={{height: 400, width: "100%"}}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={bidderCpuData} margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                          <XAxis dataKey="qps" tick={{ fontSize: 11 }} label={{ value: "QPS", position: "insideBottom", offset: -2, fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 11 }} domain={[0, 400]} label={{ value: "CPU %", angle: -90, position: "insideLeft", fontSize: 12 }} />
-                          <Tooltip />
-                          <Legend />
-                          <ReferenceLine y={400} stroke={RED} strokeDasharray="5 5" label={{ value: "Max: 400% (4 cores)", position: "right", fontSize: 10, fill: RED }} />
-                          <Bar dataKey="xmlServer" name="spdp-xml-server" fill={RED} stackId="a" fillOpacity={0.8} />
-                          <Bar dataKey="redis" name="Redis Servers" fill={ORANGE} stackId="a" fillOpacity={0.8} />
-                          <Bar dataKey="idle" name="Idle" fill={GREEN} stackId="a" radius={[4, 4, 0, 0]} fillOpacity={0.5} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </div>
-                <div className="card">
-                  <div className="card-header">
-                    <h3 className="text-base font-semibold text-gray-900">Bidder CPU Breakdown Table</h3>
-                    <p className="text-sm text-gray-500">Detailed CPU readings from the Linux top command during each test round.</p>
-                  </div>
-                  <div className="card-content overflow-x-auto">
-                    <table>
-                      <thead>
-                        <tr className="bg-red-600">
-                          <th className="text-white">QPS</th>
-                          <th className="text-white">spdp-xml-server</th>
-                          <th className="text-white">Redis</th>
-                          <th className="text-white">Total (of 400%)</th>
-                          <th className="text-white">Idle</th>
-                          <th className="text-white">Load Avg</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {cpuTableData.map(row => {
-                          const idleNum = parseFloat(row.idle.replace("~","").replace("%",""));
-                          return (
-                            <tr key={row.qps} className={idleNum<12?"bg-red-50":idleNum<20?"bg-orange-50":""}>
-                              <td className="font-semibold text-gray-900">{row.qps}</td>
-                              <td className="font-mono text-gray-900 font-semibold">{row.xmlCpu}</td>
-                              <td className="font-mono text-gray-900">{row.redisCpu}</td>
-                              <td className="font-mono text-gray-900 font-semibold">{row.totalUsed}</td>
-                              <td className="font-mono text-gray-900">{row.idle}</td>
-                              <td className="font-mono text-gray-900">{row.loadAvg}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              {/* CPU Cost per Response Type */}
-              <div className="card">
-                <div className="card-header">
-                  <h3 className="text-base font-semibold text-gray-900">Why Fill Rate Matters - CPU Cost Per Response Type</h3>
-                </div>
-                <div className="card-content">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-green-50 border border-green-600/30">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-green-600"></div>
-                        <span className="font-semibold text-gray-900">204 No Content (No Bid)</span>
-                      </div>
-                      <div className="mt-2 space-y-1 text-sm text-gray-500">
-                        <p>Average Response Time: ~13ms</p>
-                        <p>CPU Cost: Very Low</p>
-                        <p>Action: Quick rejection, no auction processing</p>
-                      </div>
-                    </div>
-                    <div className="p-4 rounded-lg bg-red-50 border border-red-600/30">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-red-600"></div>
-                        <span className="font-semibold text-gray-900">200 Success (Bid)</span>
-                      </div>
-                      <div className="mt-2 space-y-1 text-sm text-gray-500">
-                        <p>Average Response Time: ~140ms</p>
-                        <p>CPU Cost: Very High (10x of 204)</p>
-                        <p>Action: Full auction, ad selection, response building</p>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-4 leading-relaxed">
-                    At 300-400 QPS with ~42% fill rate, the server processes ~140 bid responses per second, consuming nearly all CPU.
-                    At 700+ QPS with 0.8% fill rate, only ~8 bids per second are processed, allowing 991 total QPS but with minimal real bidding.
-                    The bidder intelligently reduces fill rate to protect itself from CPU exhaustion.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 9: Key Findings */}
-            <section>
-              <SectionTitle number="9" title="Key Findings" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FindingCard number="1" title="Bidder Server CPU is the Bottleneck" variant="error"
-                  description="The spdp-xml-server process on the bidder server (4 vCPUs) reaches up to 297.7% CPU at peak. This is the sole bottleneck limiting QPS capacity. Nginx and the load testing VM have ample headroom." />
-                <FindingCard number="2" title="Two Hard Limits Identified" variant="error"
-                  description="Maximum ~332 QPS with normal fill rate (41% bid responses). Maximum ~991 QPS when bidder auto-reduces fill rate to 0.8% to protect CPU. Both limits are caused by the 4-core CPU constraint." />
-                <FindingCard number="3" title="Graceful Degradation - No Errors" variant="success"
-                  description="The bidder server never crashes or rejects requests. Instead, it reduces bid processing (returns 204 instead of 200) when CPU is high. Error rate remained 0% across all 14 test rounds." />
-                <FindingCard number="4" title="Nginx Server is Healthy" variant="success"
-                  description="The Nginx server (2 vCPUs, 2 GB RAM) never exceeded 40% CPU utilization even at the highest QPS. It is not a bottleneck and can handle significantly more traffic." />
-                <FindingCard number="5" title="Redis CPU Usage is High" variant="warning"
-                  description="Redis servers consume up to 67.1% CPU (0.67 cores) on the bidder server. This is significant for a caching layer and may indicate query optimization opportunities." />
-                <FindingCard number="6" title="Load Test VM is Underutilized" variant="success"
-                  description="The 8-core load testing VM only uses 4-5% CPU during tests. It has significant capacity to generate more load if the bidder server is upgraded." />
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 10: Capacity Projection */}
-            <section>
-              <SectionTitle number="10" title="Capacity Projection" />
-              <p className="text-gray-500 leading-relaxed mb-6">
-                Based on the linear relationship between CPU cores and QPS capacity observed during testing,
-                the following projections estimate bidder capacity after a CPU upgrade.
-              </p>
-              <div className="card overflow-x-auto">
-                <table>
-                  <thead>
-                    <tr className="bg-navy">
-                      <th className="text-white">Configuration</th>
-                      <th className="text-white text-right">vCPUs</th>
-                      <th className="text-white text-right">Est. Max Total QPS</th>
-                      <th className="text-white text-right">Est. Max Bid QPS (40% fill)</th>
-                      <th className="text-white text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="bg-red-50">
-                      <td className="font-semibold text-gray-900">Current</td>
-                      <td className="text-right font-mono text-gray-900">4</td>
-                      <td className="text-right font-mono text-gray-900">~991</td>
-                      <td className="text-right font-mono text-gray-900">~332</td>
-                      <td className="text-center"><span className="badge bg-red-600 text-white">Tested</span></td>
-                    </tr>
-                    <tr>
-                      <td className="font-semibold text-gray-900">Upgrade Option 1</td>
-                      <td className="text-right font-mono text-gray-900">8</td>
-                      <td className="text-right font-mono text-gray-900">~2,000</td>
-                      <td className="text-right font-mono text-gray-900">~660</td>
-                      <td className="text-center"><span className="badge bg-orange-600 text-white">Projected</span></td>
-                    </tr>
-                    <tr>
-                      <td className="font-semibold text-gray-900">Upgrade Option 2</td>
-                      <td className="text-right font-mono text-gray-900">16</td>
-                      <td className="text-right font-mono text-gray-900">~4,000</td>
-                      <td className="text-right font-mono text-gray-900">~1,320</td>
-                      <td className="text-center"><span className="badge bg-amber-600 text-white">Projected</span></td>
-                    </tr>
-                    <tr>
-                      <td className="font-semibold text-gray-900">Upgrade Option 3</td>
-                      <td className="text-right font-mono text-gray-900">32</td>
-                      <td className="text-right font-mono text-gray-900">~8,000</td>
-                      <td className="text-right font-mono text-gray-900">~2,640</td>
-                      <td className="text-center"><span className="badge bg-green-600 text-white">Projected</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p className="text-xs text-gray-500 p-4 pt-2">
-                  Projections are linear estimates. Actual throughput may vary due to other factors like memory bandwidth, Redis performance, and network I/O.
-                </p>
-              </div>
-            </section>
-
-            <hr className="separator" />
-
-            {/* SECTION 11: Conclusion */}
-            <section>
-              <SectionTitle number="11" title="Conclusion" />
-              <div className="card border-2 border-navy">
-                <div className="p-6 space-y-4">
-                  <p className="text-gray-500 leading-relaxed">
-                    The VM-based load testing successfully identified the capacity limits of the OwnAdx XML Bidder infrastructure.
-                    The bidder server, running on a 4-core KVM virtual machine, is the sole bottleneck with two distinct limits:
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-red-50 border border-red-600/30">
-                      <p className="font-semibold text-gray-900">Bid Processing Limit</p>
-                      <p className="text-2xl font-bold text-red-600 mt-1">~332 QPS</p>
-                      <p className="text-sm text-gray-500 mt-1">With normal 41% fill rate (real bidding)</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-orange-50 border border-orange-600/30">
-                      <p className="font-semibold text-gray-900">Total Request Limit</p>
-                      <p className="text-2xl font-bold text-orange-600 mt-1">~991 QPS</p>
-                      <p className="text-sm text-gray-500 mt-1">With degraded 0.8% fill rate (mostly no-bid)</p>
-                    </div>
-                  </div>
-                  <p className="text-gray-500 leading-relaxed">
-                    The bidder demonstrates excellent graceful degradation with 0% error rate across all test rounds. It intelligently
-                    reduces bid processing under high load to prevent CPU exhaustion. The Nginx proxy and load testing VM are not bottlenecks.
-                    Upgrading the bidder server from 4 to 8+ vCPUs on the KVM hypervisor is the recommended next step to increase capacity.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* FOOTER */}
-            <footer className="text-center text-sm text-gray-500 py-6 border-t border-gray-200">
-              <p>VM-Based Load Testing Report - TechBravo Project | OwnAdx Ad Exchange Platform</p>
-              <p className="mt-1">QA Team | February 25, 2026</p>
-            </footer>
-
-          </main>
+          </div>
         </div>
-      );
+
+        <!-- CPU Cost -->
+        <div class="card">
+          <div class="card-header"><h3>Why Fill Rate Matters - CPU Cost Per Response Type</h3></div>
+          <div class="card-content">
+            <div class="cpu-cost-grid">
+              <div class="cpu-box" style="background:#f0fdf4; border:1px solid rgba(22,163,74,0.3); border-radius:0.5rem;">
+                <div><span class="dot" style="background:var(--green);"></span><span class="cpu-label">204 No Content (No Bid)</span></div>
+                <div class="cpu-details"><span>Average Response Time: ~13ms</span><span>CPU Cost: Very Low</span><span>Action: Quick rejection, no auction processing</span></div>
+              </div>
+              <div class="cpu-box" style="background:#fef2f2; border:1px solid rgba(220,38,38,0.3); border-radius:0.5rem;">
+                <div><span class="dot" style="background:var(--red);"></span><span class="cpu-label">200 Success (Bid)</span></div>
+                <div class="cpu-details"><span>Average Response Time: ~140ms</span><span>CPU Cost: Very High (10x of 204)</span><span>Action: Full auction, ad selection, response building</span></div>
+              </div>
+            </div>
+            <p style="font-size:0.875rem; color:var(--gray-500); margin-top:1rem;">
+              At 300-400 QPS with ~42% fill rate, the server processes ~140 bid responses/sec, consuming nearly all CPU.
+              At 700+ QPS with 0.8% fill rate, only ~8 bids/sec are processed, allowing 991 total QPS but with minimal real bidding.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <hr class="separator" />
+
+      <!-- SECTION 9: Key Findings -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">9</span><h2>Key Findings</h2></div>
+        <div class="grid-2">
+          <div class="card finding finding-error"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">1</span><div><h4>Bidder Server CPU is the Bottleneck</h4><p>The spdp-xml-server process reaches up to 297.7% CPU at peak. This is the sole bottleneck. Nginx and load VM have ample headroom.</p></div></div></div>
+          <div class="card finding finding-error"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">2</span><div><h4>Two Hard Limits Identified</h4><p>Max ~332 QPS with 41% fill rate. Max ~991 QPS with 0.8% fill rate. Both caused by 4-core CPU constraint.</p></div></div></div>
+          <div class="card finding finding-success"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">3</span><div><h4>Graceful Degradation - No Errors</h4><p>The bidder never crashes. It reduces bid processing (returns 204) when CPU is high. Error rate: 0% across all 14 rounds.</p></div></div></div>
+          <div class="card finding finding-success"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">4</span><div><h4>Nginx Server is Healthy</h4><p>Nginx (2 vCPUs, 2 GB RAM) never exceeded 40% CPU. It is not a bottleneck and can handle significantly more traffic.</p></div></div></div>
+          <div class="card finding finding-warning"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">5</span><div><h4>Redis CPU Usage is High</h4><p>Redis consumes up to 67.1% CPU (0.67 cores). This is significant for a caching layer and may indicate optimization opportunities.</p></div></div></div>
+          <div class="card finding finding-success"><div class="finding-body"><span class="section-num" style="width:1.5rem;height:1.5rem;font-size:0.75rem;margin-top:0.1rem;">6</span><div><h4>Load Test VM is Underutilized</h4><p>The 8-core load VM only uses 4-5% CPU. It has significant capacity to generate more load if the bidder is upgraded.</p></div></div></div>
+        </div>
+      </section>
+
+      <hr class="separator" />
+
+      <!-- SECTION 10: Capacity Projection -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">10</span><h2>Capacity Projection</h2></div>
+        <p class="desc">Based on the linear relationship between CPU cores and QPS capacity, the following projections estimate bidder capacity after upgrades.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr class="th-navy"><th>Configuration</th><th class="text-right">vCPUs</th><th class="text-right">Est. Max Total QPS</th><th class="text-right">Est. Max Bid QPS (40% fill)</th><th class="text-center">Status</th></tr></thead>
+            <tbody>
+              <tr class="bg-red-50"><td class="font-semibold">Current</td><td class="text-right font-mono">4</td><td class="text-right font-mono">~991</td><td class="text-right font-mono">~332</td><td class="text-center"><span class="badge-sm badge-red">Tested</span></td></tr>
+              <tr><td class="font-semibold">Upgrade Option 1</td><td class="text-right font-mono">8</td><td class="text-right font-mono">~2,000</td><td class="text-right font-mono">~660</td><td class="text-center"><span class="badge-sm badge-orange">Projected</span></td></tr>
+              <tr><td class="font-semibold">Upgrade Option 2</td><td class="text-right font-mono">16</td><td class="text-right font-mono">~4,000</td><td class="text-right font-mono">~1,320</td><td class="text-center"><span class="badge-sm badge-amber">Projected</span></td></tr>
+              <tr><td class="font-semibold">Upgrade Option 3</td><td class="text-right font-mono">32</td><td class="text-right font-mono">~8,000</td><td class="text-right font-mono">~2,640</td><td class="text-center"><span class="badge-sm badge-green">Projected</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.75rem; color:var(--gray-500); margin-top:0.75rem;">Projections are linear estimates. Actual throughput may vary due to memory bandwidth, Redis performance, and network I/O.</p>
+      </section>
+
+      <hr class="separator" />
+
+      <!-- SECTION 11: Conclusion -->
+      <section class="section">
+        <div class="section-title"><span class="section-num">11</span><h2>Conclusion</h2></div>
+        <div class="card conclusion-card">
+          <div class="card-body">
+            <p style="color:var(--gray-500);">
+              The VM-based load testing successfully identified the capacity limits of the OwnAdx XML Bidder infrastructure.
+              The bidder server, running on a 4-core KVM virtual machine, is the sole bottleneck with two distinct limits:
+            </p>
+            <div class="conclusion-grid">
+              <div class="conclusion-box" style="background:#fef2f2; border:1px solid rgba(220,38,38,0.3); border-radius:0.5rem;">
+                <div class="cbox-title">Bid Processing Limit</div>
+                <div class="cbox-value" style="color:var(--red);">~332 QPS</div>
+                <div class="cbox-sub">With normal 41% fill rate (real bidding)</div>
+              </div>
+              <div class="conclusion-box" style="background:#fff7ed; border:1px solid rgba(234,88,12,0.3); border-radius:0.5rem;">
+                <div class="cbox-title">Total Request Limit</div>
+                <div class="cbox-value" style="color:var(--orange);">~991 QPS</div>
+                <div class="cbox-sub">With degraded 0.8% fill rate (mostly no-bid)</div>
+              </div>
+            </div>
+            <p style="color:var(--gray-500);">
+              The bidder demonstrates excellent graceful degradation with 0% error rate. It intelligently reduces bid processing under high load.
+              The Nginx proxy and load testing VM are not bottlenecks. Upgrading the bidder from 4 to 8+ vCPUs is the recommended next step.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>VM-Based Load Testing Report - TechBravo Project | OwnAdx Ad Exchange Platform</p>
+        <p style="margin-top:0.25rem;">QA Team | February 25, 2026</p>
+      </footer>
+
+    </div>
+  </main>
+
+  <script>
+    /* ===== DATA ===== */
+    var configRows = [
+      {qps:"50",threads:"30",throughput:"3,000",rampup:"0",duration:"60"},
+      {qps:"100",threads:"75",throughput:"6,000",rampup:"0",duration:"60"},
+      {qps:"200",threads:"150",throughput:"12,000",rampup:"0",duration:"60"},
+      {qps:"300",threads:"200",throughput:"18,000",rampup:"0",duration:"60"},
+      {qps:"400",threads:"275",throughput:"24,000",rampup:"0",duration:"60"},
+      {qps:"500",threads:"350",throughput:"30,000",rampup:"0",duration:"60"},
+      {qps:"600",threads:"415",throughput:"36,000",rampup:"0",duration:"60"},
+      {qps:"700",threads:"485",throughput:"42,000",rampup:"0",duration:"60"},
+      {qps:"800",threads:"555",throughput:"48,000",rampup:"0",duration:"60"},
+      {qps:"900",threads:"625",throughput:"54,000",rampup:"0",duration:"60"},
+      {qps:"1000",threads:"700",throughput:"60,000",rampup:"0",duration:"60"},
+      {qps:"1100",threads:"770",throughput:"66,000",rampup:"0",duration:"60"},
+      {qps:"1200",threads:"840",throughput:"72,000",rampup:"0",duration:"60"},
+      {qps:"1300",threads:"910",throughput:"78,000",rampup:"0",duration:"60"},
+    ];
+
+    var resultsRows = [
+      {qps:"50",achieved:"49.67",samples:"2,979",fillRate:"99.0%",avg:"96.81",median:"92.00",p90:"96.00",p95:"99.00",p99:"407.20",errors:"0.00%",status:"passed"},
+      {qps:"100",achieved:"99.47",samples:"5,971",fillRate:"97.8%",avg:"122.74",median:"112.00",p90:"149.00",p95:"174.00",p99:"466.12",errors:"0.00%",status:"passed"},
+      {qps:"200",achieved:"199.79",samples:"12,005",fillRate:"64.1%",avg:"148.69",median:"158.00",p90:"193.00",p95:"204.00",p99:"582.18",errors:"0.00%",status:"passed"},
+      {qps:"300",achieved:"329.57",samples:"19,801",fillRate:"41.1%",avg:"132.79",median:"86.00",p90:"194.00",p95:"211.00",p99:"577.94",errors:"0.00%",status:"passed"},
+      {qps:"400",achieved:"332.60",samples:"20,019",fillRate:"41.2%",avg:"128.16",median:"83.00",p90:"191.00",p95:"200.00",p99:"263.00",errors:"0.00%",status:"capped"},
+      {qps:"500",achieved:"496.60",samples:"29,905",fillRate:"1.6%",avg:"14.89",median:"5.00",p90:"28.00",p95:"28.00",p99:"200.99",errors:"0.00%",status:"degraded"},
+      {qps:"600",achieved:"497.95",samples:"29,926",fillRate:"1.6%",avg:"13.14",median:"5.00",p90:"8.00",p95:"11.00",p99:"100.00",errors:"0.00%",status:"degraded"},
+      {qps:"700",achieved:"989.21",samples:"59,700",fillRate:"0.8%",avg:"44.84",median:"27.00",p90:"77.00",p95:"112.00",p99:"256.00",errors:"0.00%",status:"exceeded"},
+      {qps:"800",achieved:"989.78",samples:"59,764",fillRate:"0.8%",avg:"48.51",median:"26.00",p90:"120.00",p95:"175.00",p99:"234.00",errors:"0.00%",status:"exceeded"},
+      {qps:"900",achieved:"989.20",samples:"59,811",fillRate:"0.8%",avg:"42.52",median:"22.00",p90:"65.00",p95:"93.00",p99:"146.00",errors:"0.00%",status:"exceeded"},
+      {qps:"1000",achieved:"989.40",samples:"59,928",fillRate:"0.8%",avg:"55.81",median:"34.00",p90:"85.00",p95:"114.00",p99:"185.00",errors:"0.00%",status:"exceeded"},
+      {qps:"1100",achieved:"991.46",samples:"60,000",fillRate:"0.8%",avg:"49.70",median:"29.00",p90:"90.00",p95:"117.00",p99:"207.99",errors:"0.00%",status:"exceeded"},
+      {qps:"1200",achieved:"990.17",samples:"60,249",fillRate:"0.8%",avg:"52.02",median:"31.00",p90:"117.00",p95:"141.00",p99:"186.00",errors:"0.00%",status:"exceeded"},
+      {qps:"1300",achieved:"990.17",samples:"60,281",fillRate:"13.1%",avg:"149.79",median:"123.00",p90:"257.00",p95:"281.00",p99:"371.00",errors:"0.00%",status:"exceeded"},
+    ];
+
+    var cpuRows = [
+      {qps:"300",xmlCpu:"217.9%",redisCpu:"46.1%",totalUsed:"264.0%",idle:"34.9%",loadAvg:"1.26"},
+      {qps:"400",xmlCpu:"~250%",redisCpu:"~50%",totalUsed:"~300%",idle:"~25%",loadAvg:"~1.5"},
+      {qps:"700",xmlCpu:"280.4%",redisCpu:"59.5%",totalUsed:"339.9%",idle:"17.4%",loadAvg:"2.11"},
+      {qps:"900",xmlCpu:"282.8%",redisCpu:"61.2%",totalUsed:"344.0%",idle:"13.3%",loadAvg:"~2.0"},
+      {qps:"1000",xmlCpu:"287.4%",redisCpu:"62.0%",totalUsed:"349.4%",idle:"11.6%",loadAvg:"1.30"},
+      {qps:"1100",xmlCpu:"288.4%",redisCpu:"61.6%",totalUsed:"350.0%",idle:"11.4%",loadAvg:"1.23"},
+      {qps:"1200",xmlCpu:"297.7%",redisCpu:"67.1%",totalUsed:"364.8%",idle:"8.0%",loadAvg:"2.04"},
+      {qps:"1300",xmlCpu:"297.7%",redisCpu:"67.1%",totalUsed:"364.8%",idle:"8.0%",loadAvg:"2.04"},
+    ];
+
+    /* ===== POPULATE TABLES ===== */
+    function populateTable(id, rows, renderRow) {
+      var tbody = document.getElementById(id);
+      rows.forEach(function(r) { tbody.innerHTML += renderRow(r); });
     }
 
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    populateTable("config-table", configRows, function(r) {
+      return '<tr><td class="font-semibold">' + r.qps + ' QPS</td><td class="text-right font-mono">' + r.threads + '</td><td class="text-right font-mono">' + r.throughput + '</td><td class="text-right font-mono">' + r.rampup + '</td><td class="text-right font-mono">' + r.duration + 's</td></tr>';
+    });
+
+    var statusMap = {passed:'<span class="badge-sm badge-green">Target Met</span>',capped:'<span class="badge-sm badge-red">CPU Capped</span>',degraded:'<span class="badge-sm badge-orange">Fill Degraded</span>',exceeded:'<span class="badge-sm badge-amber">Ceiling Hit</span>'};
+    var statusBg = {capped:"bg-red-50",degraded:"bg-orange-50",exceeded:"bg-amber-50"};
+    populateTable("results-table", resultsRows, function(r) {
+      return '<tr class="' + (statusBg[r.status]||"") + '"><td class="font-semibold">' + r.qps + '</td><td class="font-mono font-semibold">' + r.achieved + '</td><td class="font-mono">' + r.samples + '</td><td class="font-mono">' + r.fillRate + '</td><td class="font-mono">' + r.avg + '</td><td class="font-mono">' + r.median + '</td><td class="font-mono">' + r.p90 + '</td><td class="font-mono">' + r.p95 + '</td><td class="font-mono">' + r.p99 + '</td><td class="font-mono">' + r.errors + '</td><td>' + statusMap[r.status] + '</td></tr>';
+    });
+
+    populateTable("cpu-table", cpuRows, function(r) {
+      var idleNum = parseFloat(r.idle.replace("~","").replace("%",""));
+      var bg = idleNum < 12 ? "bg-red-50" : idleNum < 20 ? "bg-orange-50" : "";
+      return '<tr class="' + bg + '"><td class="font-semibold">' + r.qps + '</td><td class="font-mono font-semibold">' + r.xmlCpu + '</td><td class="font-mono">' + r.redisCpu + '</td><td class="font-mono font-semibold">' + r.totalUsed + '</td><td class="font-mono">' + r.idle + '</td><td class="font-mono">' + r.loadAvg + '</td></tr>';
+    });
+
+    /* ===== CHARTS (Chart.js) ===== */
+    var labels = ["50","100","200","300","400","500","600","700","800","900","1000","1100","1200","1300"];
+    var NAVY = "#1e3a5f", TEAL = "#0d9488", RED = "#dc2626", ORANGE = "#ea580c", GREEN = "#16a34a", AMBER = "#d97706";
+
+    /* Throughput Chart */
+    new Chart(document.getElementById("throughputChart"), {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Target QPS", data: [50,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300], backgroundColor: NAVY+"80", borderRadius: 4 },
+          { label: "Achieved QPS", data: [49.67,99.47,199.79,329.57,332.60,496.60,497.95,989.21,989.78,989.20,989.40,991.46,990.17,990.17], backgroundColor: TEAL, borderRadius: 4 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          annotation: {},
+          legend: { position: "bottom", labels: { font: { family: "Inter", size: 11 } } }
+        },
+        scales: {
+          x: { title: { display: true, text: "Target QPS", font: { family: "Inter", size: 12 } } },
+          y: { title: { display: true, text: "QPS", font: { family: "Inter", size: 12 } } }
+        }
+      }
+    });
+
+    /* Fill Rate Chart */
+    new Chart(document.getElementById("fillRateChart"), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Fill Rate (200 Bid) %", data: [99.0,97.8,64.1,41.1,41.2,1.6,1.6,0.8,0.8,0.8,0.8,0.8,0.8,13.1], borderColor: GREEN, backgroundColor: GREEN+"30", fill: true, tension: 0.3, pointRadius: 4 },
+          { label: "No Bid (204) %", data: [1.0,2.2,35.9,58.9,58.8,98.4,98.4,99.2,99.2,99.2,99.2,99.2,99.2,86.9], borderColor: ORANGE, backgroundColor: ORANGE+"30", fill: true, tension: 0.3, pointRadius: 4 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { font: { family: "Inter", size: 11 } } } },
+        scales: {
+          x: { title: { display: true, text: "Target QPS", font: { family: "Inter", size: 12 } } },
+          y: { min: 0, max: 100, title: { display: true, text: "%", font: { family: "Inter", size: 12 } } }
+        }
+      }
+    });
+
+    /* Response Time Chart */
+    new Chart(document.getElementById("responseTimeChart"), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Average", data: [96.81,122.74,148.69,132.79,128.16,14.89,13.14,44.84,48.51,42.52,55.81,49.70,52.02,149.79], borderColor: TEAL, borderWidth: 2, pointRadius: 4, tension: 0.3 },
+          { label: "90th Percentile", data: [96,149,193,194,191,28,11,77,120,65,85,90,117,257], borderColor: AMBER, borderWidth: 2, pointRadius: 4, tension: 0.3 },
+          { label: "95th Percentile", data: [99,174,204,211,200,28,11,112,175,93,114,117,141,281], borderColor: ORANGE, borderWidth: 2, pointRadius: 4, tension: 0.3 },
+          { label: "99th Percentile", data: [407,466,582,577,263,200,100,256,234,146,185,207,186,371], borderColor: RED, borderWidth: 2, pointRadius: 4, tension: 0.3 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { font: { family: "Inter", size: 11 } } } },
+        scales: {
+          x: { title: { display: true, text: "Target QPS", font: { family: "Inter", size: 12 } } },
+          y: { title: { display: true, text: "ms", font: { family: "Inter", size: 12 } } }
+        }
+      }
+    });
+
+    /* CPU Chart */
+    new Chart(document.getElementById("cpuChart"), {
+      type: "bar",
+      data: {
+        labels: ["300","400","700","900","1000","1100","1200","1300"],
+        datasets: [
+          { label: "spdp-xml-server", data: [217.9,250,280.4,282.8,287.4,288.4,297.7,297.7], backgroundColor: RED+"cc" },
+          { label: "Redis Servers", data: [46.1,50,59.5,61.2,62,61.6,67.1,67.1], backgroundColor: ORANGE+"cc" },
+          { label: "Idle", data: [34.9,25,17.4,13.3,11.6,11.4,8,8], backgroundColor: GREEN+"80" },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { font: { family: "Inter", size: 11 } } } },
+        scales: {
+          x: { stacked: true, title: { display: true, text: "QPS", font: { family: "Inter", size: 12 } } },
+          y: { stacked: true, max: 400, title: { display: true, text: "CPU %", font: { family: "Inter", size: 12 } } }
+        }
+      }
+    });
   </script>
+
 </body>
 </html>
